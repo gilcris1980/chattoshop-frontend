@@ -47,6 +47,12 @@ function setupEventListeners() {
 
     });
 
+    document.getElementById('user-dropdown')?.addEventListener('click', (e) => {
+
+        if (e.target.closest('a, button')) closeDropdown();
+
+    });
+
 }
 
 function toggleDropdown() {
@@ -60,6 +66,9 @@ function toggleDropdown() {
     if (dropdownOpen) {
 
         dropdown.classList.remove('hidden');
+
+        closeNotifications();
+        closeMobileMenu();
 
     } else {
 
@@ -80,6 +89,22 @@ function closeDropdown() {
         dropdown.classList.add('hidden');
 
     }
+
+}
+
+function closeNotifications() {
+
+    const dropdown = document.getElementById('notification-dropdown');
+
+    if (dropdown) dropdown.classList.add('hidden');
+
+}
+
+function closeMobileMenu() {
+
+    const menu = document.getElementById('mobile-menu');
+
+    if (menu) menu.classList.add('hidden');
 
 }
 
@@ -304,7 +329,16 @@ function toggleMobileMenu() {
 
     if (menu) {
 
+        const willOpen = menu.classList.contains('hidden');
+
         menu.classList.toggle('hidden');
+
+        if (willOpen) {
+
+            closeDropdown();
+            closeNotifications();
+
+        }
 
     }
 
@@ -647,6 +681,9 @@ async function toggleNotifications() {
     dropdown.classList.toggle('hidden');
 
     if (!dropdown.classList.contains('hidden')) {
+
+        closeDropdown();
+        closeMobileMenu();
 
         await loadNotifications();
 
