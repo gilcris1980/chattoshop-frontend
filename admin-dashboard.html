@@ -410,7 +410,7 @@
                         <div class="flex items-center justify-between py-3 border-b last:border-0">
                             <div class="flex items-center space-x-3">
                                 <img src="${u.avatar ? api.getStorageUrl(u.avatar) : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name) + '&background=6366f1&color=fff'}" 
-                                     class="w-10 h-10 rounded-full">
+                                     class="w-10 h-10 rounded-full object-cover">
                                 <div>
                                     <p class="font-medium text-gray-800">${u.name}</p>
                                     <p class="text-sm text-gray-500">${u.email}</p>

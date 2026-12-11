@@ -115,7 +115,8 @@
 
                                 <div class="p-4 border-t text-center">
                                     <button
-                                        onclick="markAllNotificationsRead()"
+                                        id="mark-all-read-btn"
+                                        onclick="markSellerNotificationsRead()"
                                         class="text-indigo-400 hover:text-indigo-300"
                                     >
                                         Mark all as read
@@ -133,7 +134,7 @@
                             <img
                                 id="user-avatar"
                                 src="https://ui-avatars.com/api/?name=User&background=6366f1&color=fff"
-                                class="w-8 h-8 rounded-full"
+                                class="w-8 h-8 rounded-full object-cover"
                             />
 
                             <span
@@ -248,6 +249,7 @@
     </div>
 
     <script src="js/api.js"></script>
+    <script src="js/seller-notifications.js"></script>
 
     <script>
 
@@ -368,6 +370,8 @@ document
         // Close user dropdown when notification dropdown opens
         dropdownOpen = false;
         document.getElementById('user-dropdown').classList.add('hidden');
+
+        if (notificationDropdownOpen) loadSellerNotifications();
 
     });
 
@@ -720,26 +724,8 @@ function updateCartUI() {
     }
 
     async function loadNotifications() {
-        try {
-            const data = await api.get('/notifications/unread-count');
-            const badge = document.getElementById('notif-badge');
-            const dropdown = document.getElementById('notification-dropdown');
-            if (!badge || !dropdown) return;
-            if (data.unread_count > 0) {
-                badge.textContent = data.unread_count > 9 ? '9+' : data.unread_count;
-                badge.classList.remove('hidden');
-                badge.classList.remove('badge-pulse');
-                void badge.offsetWidth;
-                badge.classList.add('badge-pulse');
-                // Dropdown stays hidden; only the badge count is shown.
-                // Opening is handled exclusively by the bell click handler.
-            } else {
-                badge.classList.add('hidden');
-                dropdown.classList.add('hidden');
-            }
-        } catch (error) {
-            console.error('Error loading notifications:', error);
-        }
+        // Existing call sites now load both the badge and the dropdown items.
+        return loadSellerNotifications();
     }
 
     function logout() {

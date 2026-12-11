@@ -546,7 +546,7 @@ async function loadNotifications() {
                         <div class="flex items-start justify-between gap-2">
                             <p class="font-semibold text-sm text-gray-800 truncate">${displayTitle}</p>
                             ${
-                                !notification.read_at
+                                !notification.is_read
                                     ? `<span class="flex-shrink-0 w-2 h-2 bg-blue-500 rounded-full mt-1.5"></span>`
                                     : ''
                             }

@@ -331,7 +331,7 @@
                     <td class="px-6 py-4">
                         <div class="flex items-center">
                             <img src="${user.avatar ? api.getStorageUrl(user.avatar) : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.name) + '&background=6366f1&color=fff'}" 
-                                 class="w-10 h-10 rounded-full mr-3">
+                                 class="w-10 h-10 rounded-full object-cover mr-3">
                             <span class="font-medium text-gray-800">${user.name}</span>
                         </div>
                     </td>

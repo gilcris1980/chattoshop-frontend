@@ -107,7 +107,7 @@
 
                                 <input type="file"
                                     id="avatar"
-                                    accept="image/*"
+                                    accept="image/jpeg,image/png,image/gif"
                                     class="block w-full text-sm text-gray-500
                                     file:mr-4
                                     file:py-2
@@ -436,6 +436,8 @@
 
         }
 
+        const MAX_AVATAR_BYTES = 10 * 1024 * 1024; // 10 MB
+
         // PREVIEW IMAGE
         document.getElementById('avatar')
             .addEventListener('change', (e) => {
@@ -443,6 +445,14 @@
                 const file = e.target.files[0];
 
                 if (!file) return;
+
+                if (file.size > MAX_AVATAR_BYTES) {
+
+                    e.target.value = '';
+                    showToast('Profile picture must not exceed 10 MB.', 'error');
+                    return;
+
+                }
 
                 const reader = new FileReader();
 
@@ -496,6 +506,16 @@
 
                 if (avatarInput.files.length > 0) {
 
+                    if (avatarInput.files[0].size > MAX_AVATAR_BYTES) {
+
+                        avatarInput.value = '';
+                        showToast('Profile picture must not exceed 10 MB.', 'error');
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = 'Update Profile';
+                        return;
+
+                    }
+
                     formData.append(
                         'avatar',
                         avatarInput.files[0]
@@ -546,6 +566,15 @@
                     } else if (error.message) {
                         msg = error.message;
                     }
+
+                    // A failed upload must leave the saved profile picture in place.
+                    avatarInput.value = '';
+                    const savedAvatar = (api.getUser() || {}).avatar;
+
+                    document.getElementById('avatar-preview').src =
+                        savedAvatar
+                            ? api.getStorageUrl(savedAvatar) + '?t=' + new Date().getTime()
+                            : 'https://ui-avatars.com/api/?name=User&background=6366f1&color=fff';
 
                     showToast(msg, 'error');
 
