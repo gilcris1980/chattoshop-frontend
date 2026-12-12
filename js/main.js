@@ -504,65 +504,7 @@ function logout() {
 }
 
 async function loadNotifications() {
-    try {
-        const response = await api.get('/notifications');
-              const notifications = Array.isArray(response)
-    ? response
-    : response.data || [];
-
-        const container = document.getElementById('notifications-list');
-        const unreadNotifications =
-           notifications.filter(
-           notif => !notif.is_read
-            );
-
-          updateNotificationBadge(
-          unreadNotifications.length
-           );
-        if (!container) return;
-
-        if (!notifications.length) {
-            container.innerHTML = `
-                <div class="p-4 text-center text-gray-500">
-                    No notifications
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = notifications.map(notification => {
-            const icon = getNotifIcon(notification.type);
-            const displayTitle = getNotifTitle(notification.type, notification.title);
-            const { orderRef, description } = parseOrderRef(notification.message);
-            const time = timeAgo(notification.created_at);
-
-            return `
-            <div class="px-4 py-3 border-b border-gray-100 hover:bg-indigo-50 transition duration-150 ease-in-out">
-                <div class="flex gap-3">
-                    <div class="flex-shrink-0 w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
-                        <i class="fas ${icon} text-indigo-600 text-sm"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-start justify-between gap-2">
-                            <p class="font-semibold text-sm text-gray-800 truncate">${displayTitle}</p>
-                            ${
-                                !notification.is_read
-                                    ? `<span class="flex-shrink-0 w-2 h-2 bg-blue-500 rounded-full mt-1.5"></span>`
-                                    : ''
-                            }
-                        </div>
-                        ${orderRef ? `<p class="text-xs font-medium text-indigo-600 mt-0.5">${orderRef}</p>` : ''}
-                        <p class="text-sm text-gray-600 mt-0.5 leading-snug">${description}</p>
-                        <p class="text-xs text-gray-400 mt-1">${time}</p>
-                    </div>
-                </div>
-            </div>
-            `;
-        }).join('');
-
-    } catch (error) {
-        console.error('Failed to load notifications', error);
-    }
+    return window.Notifications.load();
 }
 
 function getNotifIcon(type) {
@@ -637,58 +579,13 @@ function updateNotificationBadge(count) {
 
 }
 async function markAllNotificationsRead() {
-
-    try {
-
-        await api.markNotificationsRead();
-
-        await loadNotifications();
-
-        const dropdown =
-            document.getElementById(
-                'notification-dropdown'
-            );
-
-        if (dropdown) {
-            dropdown.classList.add('hidden');
-        }
-
-    } catch (error) {
-
-        console.error(
-            'Failed to mark notifications as read',
-            error
-        );
-
-    }
-}
-
-async function toggleNotifications() {
-
+    return window.Notifications.markAll();
 }
 
 
+
 async function toggleNotifications() {
-
-    const dropdown =
-        document.getElementById('notification-dropdown');
-
-    if (!dropdown) {
-        console.log('Notification dropdown not found');
-        return;
-    }
-
-    dropdown.classList.toggle('hidden');
-
-    if (!dropdown.classList.contains('hidden')) {
-
-        closeDropdown();
-        closeMobileMenu();
-
-        await loadNotifications();
-
-    }
-
+    return window.Notifications.toggle();
 }
 
 function showToast(message) {

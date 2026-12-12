@@ -33,30 +33,17 @@
                             </button>
 
                             <!-- Notification Dropdown -->
-                            <div
-                            id="notification-dropdown"
-                            class="hidden absolute top-full right-0 mt-1 w-80 bg-[#1E293B] rounded-lg shadow-lg border border-gray-700 py-2 z-50"
-                            >
-                                <div class="p-4 border-b">
-                                    <h3 class="font-bold text-lg text-gray-200">
-                                        Notifications
-                                    </h3>
+                            <div id="notification-dropdown"
+                                class="hidden fixed inset-x-3 top-[4.5rem] z-50 mx-auto flex max-h-[70vh] w-auto max-w-[calc(100vw-1.5rem)] flex-col overflow-x-hidden rounded-lg border border-gray-200 bg-white shadow-xl md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:max-h-96 md:w-80 md:max-w-[360px]">
+                                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                                    <h3 class="text-base font-bold text-gray-900">Notifications</h3>
+                                    <button type="button" onclick="Notifications.close()" aria-label="Close notifications" class="rounded p-1 text-xs text-gray-500 hover:text-indigo-600">✕</button>
                                 </div>
-
-                                <div
-                                    id="notifications-list"
-                                    class="max-h-96 overflow-y-auto"
-                                >
+                                <div id="notifications-list" class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                                    <div class="px-4 py-4 text-center text-xs text-gray-500">Loading notifications…</div>
                                 </div>
-
-                                <div class="p-4 border-t text-center">
-                                    <button
-                                        id="mark-all-read-btn"
-                                        onclick="markSellerNotificationsRead()"
-                                        class="text-indigo-400 hover:text-indigo-300"
-                                    >
-                                        Mark all as read
-                                    </button>
+                                <div class="border-t border-gray-100 px-4 py-2 text-center">
+                                    <button id="mark-all-read-btn" type="button" onclick="Notifications.markAll()" class="min-h-[44px] w-full text-sm font-semibold text-indigo-600 hover:text-indigo-800">Mark all as read</button>
                                 </div>
                             </div>
                         </div>
@@ -232,12 +219,12 @@
     </div>
 
     <script src="js/api.js"></script>
+    <script src="js/notifications.js"></script>
     <script src="js/seller-notifications.js"></script>
     <script>
         let orderId = null;
         let orderData = null;
         let dropdownOpen = false;
-        let notificationDropdownOpen = false;
         let isCancelling = false;
         let isUpdatingStatus = false;
 
@@ -303,29 +290,22 @@
                 document.getElementById('user-dropdown').classList.toggle('hidden', !dropdownOpen);
                 
                 // Close notification dropdown when user menu opens
-                notificationDropdownOpen = false;
-                document.getElementById('notification-dropdown').classList.add('hidden');
+                Notifications.close();
             });
             
             document.getElementById('notification-btn').addEventListener('click', (e) => {
                 e.stopPropagation();
-                notificationDropdownOpen = !notificationDropdownOpen;
-                document.getElementById('notification-dropdown').classList.toggle('hidden', !notificationDropdownOpen);
-                
                 // Close user dropdown when notification dropdown opens
                 dropdownOpen = false;
                 document.getElementById('user-dropdown').classList.add('hidden');
-
-                if (notificationDropdownOpen) loadSellerNotifications();
+                Notifications.toggle();
             });
             
             document.addEventListener('click', (e) => {
                 const userDropdown = document.getElementById('user-dropdown');
-                const notificationDropdown = document.getElementById('notification-dropdown');
                 const userBtn = document.getElementById('user-menu-btn');
-                const notifBtn = document.getElementById('notification-btn');
                 
-                // Close user dropdown
+                // Close user dropdown (notifications are handled by Notifications.js)
                 if (
                     userDropdown &&
                     userBtn &&
@@ -334,17 +314,6 @@
                 ) {
                     dropdownOpen = false;
                     userDropdown.classList.add('hidden');
-                }
-                
-                // Close notification dropdown
-                if (
-                    notificationDropdown &&
-                    notifBtn &&
-                    !notifBtn.contains(e.target) &&
-                    !notificationDropdown.contains(e.target)
-                ) {
-                    notificationDropdownOpen = false;
-                    notificationDropdown.classList.add('hidden');
                 }
             });
         }
