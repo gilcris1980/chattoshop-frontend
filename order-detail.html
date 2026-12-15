@@ -317,7 +317,20 @@
 
             // Shipping & payment
             document.getElementById('order-shipping').textContent = order.shipping_address || 'N/A';
-            document.getElementById('order-phone').textContent = order.user?.phone || 'N/A';
+            const orderPhoneEl = document.getElementById('order-phone');
+            if (order.shipping_phone) {
+                // Phone recorded at the time this order was placed.
+                orderPhoneEl.textContent = order.shipping_phone;
+            } else {
+                // Historical order placed before shipping_phone was tracked:
+                // the original shipping phone was not recorded. Do not present
+                // the current profile phone as if it were the original.
+                orderPhoneEl.className = 'text-gray-500';
+                orderPhoneEl.textContent = 'Original shipping phone not recorded';
+                if (order.user?.phone) {
+                    orderPhoneEl.textContent += ' (Current profile phone: ' + order.user.phone + ')';
+                }
+            }
             document.getElementById('order-payment').textContent = (order.payment_method || 'cod').toUpperCase();
 
             // Notes

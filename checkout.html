@@ -34,6 +34,7 @@
             <div class="lg:w-2/3">
                 <div class="bg-white rounded-xl shadow p-6 mb-6">
                     <h3 class="font-semibold text-lg mb-4">Shipping Information</h3>
+                    <p class="text-sm text-gray-500 mb-4">Your phone number and shipping address will be saved to your profile for future orders.</p>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="md:col-span-2">
                             <label class="block text-sm font-medium text-gray-800 mb-1">Full Name</label>
@@ -143,7 +144,32 @@
             document.getElementById('email').value = user.email || '';
             document.getElementById('phone').value = user.phone || '';
             document.getElementById('address').value = user.address || '';
-            
+
+            // Only fill a field if it is still empty, so the asynchronous
+            // profile fetch never overwrites values the customer has already
+            // started typing while it was in flight.
+            function setIfEmpty(id, value) {
+                const el = document.getElementById(id);
+                if (el && el.value === '') {
+                    el.value = value || '';
+                }
+            }
+
+            // Load the latest saved shipping information from the backend so
+            // future checkouts reflect the most recent profile, not stale
+            // localStorage data. Errors here must not block checkout or clear
+            // fields the customer may already be typing.
+            try {
+                const freshUser = await api.get('/profile');
+                setIfEmpty('name', freshUser.name);
+                setIfEmpty('email', freshUser.email);
+                setIfEmpty('phone', freshUser.phone);
+                setIfEmpty('address', freshUser.address);
+            } catch (error) {
+                console.error('Failed to load profile for checkout:', error);
+                // Keep the values already populated from localStorage.
+            }
+
             renderOrderSummary();
         });
         
@@ -189,10 +215,23 @@
             try {
                 const order = await api.post('/orders', {
                     items,
+                    phone: document.getElementById('phone').value,
                     shipping_address: document.getElementById('address').value,
                     notes: document.getElementById('notes').value
                 });
-                
+
+                // Synchronize the cached profile with the latest saved
+                // shipping information from the backend (source of truth).
+                // Use the full /profile user record, not the order response,
+                // so the token, role, avatar and other session fields are
+                // preserved. This is non-fatal if it fails.
+                try {
+                    const freshUser = await api.get('/profile');
+                    api.setUser(freshUser);
+                } catch (error) {
+                    console.error('Failed to refresh profile after order:', error);
+                }
+
                 await api.cartClear();
                 const orders = order.orders && order.orders.length ? order.orders : (order.order ? [order.order] : []);
                 const orderIds = orders.map(o => o.id).join(', ');

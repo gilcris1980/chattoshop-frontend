@@ -355,7 +355,16 @@
             // Customer info
             document.getElementById('customer-name').textContent = order.user?.name || 'N/A';
             document.getElementById('customer-email').textContent = order.user?.email || 'N/A';
-            document.getElementById('customer-phone').textContent = order.user?.phone || 'N/A';
+            const customerPhoneEl = document.getElementById('customer-phone');
+            if (order.shipping_phone) {
+                customerPhoneEl.textContent = order.shipping_phone;
+            } else {
+                customerPhoneEl.className = 'text-gray-500';
+                customerPhoneEl.textContent = 'Original shipping phone not recorded';
+                if (order.user?.phone) {
+                    customerPhoneEl.textContent += ' (Current profile phone: ' + order.user.phone + ')';
+                }
+            }
             document.getElementById('order-shipping').textContent = order.shipping_address || 'N/A';
             document.getElementById('order-notes').textContent = order.notes || 'No notes';
             document.getElementById('order-payment').textContent = (order.payment_method || 'cod').toUpperCase();
