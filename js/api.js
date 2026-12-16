@@ -212,15 +212,16 @@ const api = {
     },
     
     async markNotificationsRead() {
+        return this.request(
+            '/notifications/read-all',
+            { method: 'POST' }
+        );
+    },
 
-    return this.request(
-        '/notifications/read-all',
-        {
-            method: 'POST'
-        }
-    );
-
-},  
+    // Mark a single notification as read. Ownership is enforced by the API.
+    async markNotificationRead(id) {
+        return this.request(`/notifications/${id}/read`, { method: 'POST' });
+    },
     
     async upload(endpoint, formData, method = 'POST') {
         const url = `${this.baseUrl}${endpoint}`;

@@ -198,7 +198,7 @@
             }
             
             loadOrders();
-            loadNotifications();
+            Notifications.load();
             updateCartUI();
             
             document.getElementById('cart-btn').addEventListener('click', () => window.location.href = 'cart.html');
@@ -392,25 +392,6 @@
                 `).join('');
             } catch (error) {
                 console.error('Error loading orders:', error);
-            }
-        }
-        
-        async function loadNotifications() {
-            try {
-                const data = await api.get('/notifications/unread-count');
-                const badge = document.getElementById('notif-badge');
-                if (!badge) return;
-                if (data.unread_count > 0) {
-                    badge.textContent = data.unread_count > 9 ? '9+' : data.unread_count;
-                    badge.classList.remove('hidden');
-                    badge.classList.remove('badge-pulse');
-                    void badge.offsetWidth;
-                    badge.classList.add('badge-pulse');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            } catch (error) {
-                console.error('Error loading notifications:', error);
             }
         }
         

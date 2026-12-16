@@ -79,6 +79,105 @@
     let markingInProgress = false;
     let lastUnreadCount = null;
 
+    // Automatic badge refresh state.
+    let pollTimer = null;
+    const pollInterval = 5000; // ~5 seconds
+    let countRequest = null;
+    let countRequestSeq = 0;
+    const markingIds = new Set(); // prevents duplicate mark-as-read requests
+
+    function isAuthenticated() {
+        return typeof api === 'object' && typeof api.getToken === 'function' && !!api.getToken();
+    }
+
+    function isDocumentVisible() {
+        return typeof document !== 'undefined' && document.visibilityState === 'visible';
+    }
+
+    function stopPolling() {
+        if (pollTimer) {
+            clearTimeout(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    function scheduleNextPoll() {
+        stopPolling();
+        if (!isAuthenticated() || !isDocumentVisible()) {
+            return; // paused while hidden or logged out; resumed on visibility/auth
+        }
+        pollTimer = setTimeout(() => {
+            pollTimer = null;
+            refreshUnreadCount().then(() => {
+                scheduleNextPoll();
+            }).catch(() => {
+                // Keep polling despite temporary API failures.
+                scheduleNextPoll();
+            });
+        }, pollInterval);
+    }
+
+    function startPolling() {
+        stopPolling();
+        if (isAuthenticated() && isDocumentVisible()) {
+            scheduleNextPoll();
+        }
+    }
+
+    /**
+     * Lightweight unread-count refresh used by polling and by mark-as-read
+     * reconciliation. Never resets the badge to zero on failure.
+     */
+    function refreshUnreadCount() {
+        if (!isAuthenticated()) return Promise.resolve();
+        if (countRequest) return countRequest; // prevent overlapping requests
+
+        const seq = ++countRequestSeq;
+        countRequest = api.get('/notifications/unread-count')
+            .then((data) => {
+                if (seq !== countRequestSeq) return; // ignore stale responses
+                const unread = Number(data && data.unread_count) || 0;
+                const previous = lastUnreadCount ?? 0;
+                setBadge(unread);
+                setMarkButton(unread);
+                const el = dropdown();
+                // Refresh the list when the dropdown is open and new notifications arrive.
+                if (el && !el.classList.contains('hidden') && unread !== previous) {
+                    load();
+                }
+            })
+            .catch((error) => {
+                if (seq !== countRequestSeq) return; // ignore stale responses
+                // API failure: keep the existing badge; do not reset to zero.
+                console.error('Failed to refresh unread count:', error);
+            })
+            .finally(() => {
+                if (seq === countRequestSeq) {
+                    countRequest = null;
+                }
+            });
+        return countRequest;
+    }
+
+    function handleVisibilityChange() {
+        if (isDocumentVisible()) {
+            // Refresh immediately when returning to the page, then resume polling.
+            refreshUnreadCount();
+            startPolling();
+        } else {
+            stopPolling(); // pause polling while the page is hidden
+        }
+    }
+
+    function markRowRead(row) {
+        if (!row) return;
+        row.dataset.isRead = 'true';
+        row.classList.replace('border-indigo-100', 'border-gray-100');
+        row.classList.remove('bg-indigo-50/60');
+        const dot = row.querySelector('.bg-indigo-600');
+        if (dot) dot.remove();
+    }
+
     function setBadge(count) {
         const el = badge();
         if (!el) return;
@@ -124,6 +223,7 @@
         const { orderRef, orderId, description } = parseOrderRef(notification.message || '');
         const isRead = Boolean(notification.is_read);
         const safeId = /^\d+$/.test(orderId || '') ? orderId : null;
+        const safeNotificationId = /^\d+$/.test(notification.id || '') ? notification.id : null;
         const rowClass = isRead
             ? 'border-b border-gray-100 px-3 py-2.5'
             : 'border-b border-indigo-100 bg-indigo-50/60 px-3 py-2.5';
@@ -131,7 +231,7 @@
         return `
             <div class="${rowClass}">
                 <div ${safeId
-                    ? `data-order-id="${safeId}" role="button" tabindex="0" class="-mx-1 flex cursor-pointer gap-2.5 rounded-md p-1 hover:bg-indigo-50 focus:outline-none focus:ring-1 focus:ring-indigo-400"`
+                    ? `data-order-id="${safeId}" data-notification-id="${safeNotificationId || ''}" data-is-read="${isRead}" role="button" tabindex="0" class="-mx-1 flex cursor-pointer gap-2.5 rounded-md p-1 hover:bg-indigo-50 focus:outline-none focus:ring-1 focus:ring-indigo-400"`
                     : 'class="-mx-1 flex gap-2.5 p-1"'}>
                     <div class="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-indigo-100">
                         <i class="fas ${getIcon(type)} text-indigo-600 text-xs"></i>
@@ -242,17 +342,39 @@
         if (el) el.classList.add('hidden');
     }
 
-    function openOrder(event) {
+    async function openOrder(event) {
         const target = event.target && event.target.closest && event.target.closest('[data-order-id]');
         if (!target) return;
 
-        const id = target.getAttribute('data-order-id');
-        if (!/^\d+$/.test(id || '')) return;
+        const orderId = target.getAttribute('data-order-id');
+        if (!/^\d+$/.test(orderId || '')) return;
+
+        const notificationId = target.getAttribute('data-notification-id');
+        const alreadyRead = target.dataset.isRead === 'true';
 
         const user = api.getUser();
         const page = user && user.role === 'seller' ? 'seller-order-detail.html' : 'order-detail.html';
         close();
-        window.location.href = page + '?id=' + encodeURIComponent(id);
+
+        // Persist the read state in the database before navigating.
+        if (notificationId && /^\d+$/.test(notificationId || '') && !alreadyRead && !markingIds.has(notificationId)) {
+            const previous = lastUnreadCount ?? 0;
+            if (previous > 0) setBadge(previous - 1); // immediate badge update
+            markingIds.add(notificationId);
+            try {
+                await api.markNotificationRead(notificationId);
+                await refreshUnreadCount(); // reconcile badge with the server count
+                markRowRead(target);
+            } catch (error) {
+                console.error('Failed to mark notification as read:', error);
+                await refreshUnreadCount().catch(() => {}); // restore the correct unread state
+                feedback('Could not mark as read. You are still being taken to the order.', true);
+            } finally {
+                markingIds.delete(notificationId);
+            }
+        }
+
+        window.location.href = page + '?id=' + encodeURIComponent(orderId);
     }
 
     function init() {
@@ -277,7 +399,14 @@
         }
 
         // Badge on page load. Bell-open refreshes reuse the same in-flight promise.
-        if (api.getToken && api.getToken()) load();
+        if (api.getToken && api.getToken()) {
+            load();
+            startPolling();
+        }
+
+        // Refresh immediately when the tab/window becomes visible again;
+        // polling is paused while hidden.
+        document.addEventListener('visibilitychange', handleVisibilityChange);
     }
 
     window.Notifications = { load, toggle, close, markAll };
