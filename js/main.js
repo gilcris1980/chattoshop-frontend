@@ -238,7 +238,7 @@ function checkAuth() {
 
         // Notify the native Android bridge of the restored session so FCM
         // pushes target the correct account after a page reload.
-        api.notifyAuthToken(token);
+        api.notifyAuthToken(token, user.role);
     } else {
 
         navAuth?.classList.remove('hidden');

@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Notify the native Android bridge of the restored session so FCM
             // pushes target the correct account without a manual refresh.
             const existingToken = localStorage.getItem('token');
-            await api.notifyAuthToken(existingToken);
+            await api.notifyAuthToken(existingToken, user.role);
 
             if (
                 user.role === 'system_admin' ||
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const data = await api.post('/login', { email, password });
 
             // SAVE TOKEN
-            api.setToken(data.token);
+            api.setToken(data.token, data.user.role);
 
             // SAVE USER
             api.setUser(data.user);
