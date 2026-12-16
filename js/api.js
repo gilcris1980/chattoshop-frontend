@@ -59,6 +59,10 @@ const api = {
     setToken(token) {
         // Never log token values — only that a session was stored.
         localStorage.setItem('token', token);
+        // Notify the native Android bridge of the active auth token so FCM
+        // pushes can be targeted to this account. Fire-and-forget: a bridge
+        // failure must never break the login flow.
+        this.notifyAuthToken(token);
     },
     
     removeToken() {
@@ -79,10 +83,55 @@ const api = {
         localStorage.removeItem('user');
     },
 
+    // ---- Android WebView auth bridge -------------------------------------
+    // The native Android WebView exposes window.ChattoShopAndroid with
+    // setAuthToken(token) and onLogout(). These methods are no-ops when the
+    // bridge is absent (normal browser behavior is preserved).
+
+    isAndroidBridge() {
+        return !!window.ChattoShopAndroid
+            && typeof window.ChattoShopAndroid.setAuthToken === 'function'
+            && typeof window.ChattoShopAndroid.onLogout === 'function';
+    },
+
+    // Notify the native bridge of the active bearer token. Never logs or
+    // exposes the token value. Fire-and-forget so login never depends on it.
+    async notifyAuthToken(token) {
+        if (!token || !this.isAndroidBridge()) return;
+        try {
+            await window.ChattoShopAndroid.setAuthToken(token);
+        } catch {
+            // Bridge failure must not break the auth flow.
+        }
+    },
+
+    // Notify the native bridge before invalidating the bearer token. Waits
+    // for the bridge to acknowledge completion (bounded timeout), then
+    // resolves so the caller can safely clear localStorage and redirect.
+    // If the bridge cannot acknowledge (e.g. onLogout returns no promise),
+    // the frontend proceeds after the timeout and the Android side must be
+    // corrected to return a Promise from onLogout().
+    async notifyLogout() {
+        if (!this.isAndroidBridge()) return;
+        try {
+            const result = window.ChattoShopAndroid.onLogout();
+            const promise = result && typeof result.then === 'function'
+                ? result
+                : Promise.resolve(result);
+            await Promise.race([
+                promise,
+                new Promise((resolve) => setTimeout(resolve, 3000)),
+            ]);
+        } catch {
+            // Bridge failure must not block logout.
+        }
+    },
+
     // Clear a stale/invalid session and send the user to login exactly once.
     // Used when the server rejects the stored token (401), so the UI never
     // keeps showing an apparently logged-in account with a dead token.
-    handleUnauthorized() {
+    async handleUnauthorized() {
+        await this.notifyLogout();
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         if (!window.__chattoLoginRedirect) {

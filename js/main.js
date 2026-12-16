@@ -235,6 +235,10 @@ function checkAuth() {
         if (mobileMenuBtn) mobileMenuBtn.classList.remove('hidden');
 
         loadNotifications();
+
+        // Notify the native Android bridge of the restored session so FCM
+        // pushes target the correct account after a page reload.
+        api.notifyAuthToken(token);
     } else {
 
         navAuth?.classList.remove('hidden');
@@ -493,14 +497,16 @@ function updateCartUI() {
 
 }
 
-function logout() {
+async function logout() {
+    // Notify the native Android bridge before invalidating the bearer token,
+    // so it can remove the device token for this account first.
+    await api.notifyLogout();
 
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('cart');
 
     window.location.href = 'login.html';
-
 }
 
 async function loadNotifications() {

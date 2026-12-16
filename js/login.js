@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
 
     console.log('Login JS loaded');
 
@@ -16,6 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const user = JSON.parse(existingUser);
 
             console.log('Existing session found:', user);
+
+            // Notify the native Android bridge of the restored session so FCM
+            // pushes target the correct account without a manual refresh.
+            const existingToken = localStorage.getItem('token');
+            await api.notifyAuthToken(existingToken);
 
             if (
                 user.role === 'system_admin' ||
