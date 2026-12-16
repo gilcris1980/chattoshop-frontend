@@ -222,6 +222,27 @@ const api = {
     async markNotificationRead(id) {
         return this.request(`/notifications/${id}/read`, { method: 'POST' });
     },
+
+    // Register an FCM device token for the authenticated user only.
+    async registerDeviceToken(token, deviceId, deviceType) {
+        return this.request('/device-tokens/register', {
+            method: 'POST',
+            body: JSON.stringify({ fcm_token: token, device_id: deviceId, device_type: deviceType }),
+        });
+    },
+
+    // Remove a specific FCM device token for the authenticated user.
+    async removeDeviceToken(token) {
+        return this.request('/device-tokens/remove', {
+            method: 'DELETE',
+            body: JSON.stringify({ fcm_token: token }),
+        });
+    },
+
+    // Remove all FCM device tokens for the authenticated user (logout / account switch).
+    async removeAllDeviceTokens() {
+        return this.request('/device-tokens', { method: 'DELETE' });
+    },
     
     async upload(endpoint, formData, method = 'POST') {
         const url = `${this.baseUrl}${endpoint}`;
